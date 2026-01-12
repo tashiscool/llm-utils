@@ -1,0 +1,43 @@
+{
+  "name": "@tashiscool/tools",
+  "version": "0.1.0",
+  "description": "Tool wrapper and executor utilities for LLM agents",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "llm",
+    "tools",
+    "function-calling",
+    "agents",
+    "openai",
+    "anthropic"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@tashiscool/agents": ">=0.1.0"
+  },
+  "devDependencies": {
+    "@tashiscool/agents": "workspace:*",
+    "typescript": "^5.4.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tashiscool/llm-utils.git",
+    "directory": "packages/tools"
+  }
+}

@@ -34,6 +34,78 @@ importers:
         specifier: ^1.6.0
         version: 1.6.1(@types/node@20.19.28)
 
+  packages/conversation:
+    devDependencies:
+      '@tashiscool/agents':
+        specifier: workspace:*
+        version: link:../agents
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/executor:
+    devDependencies:
+      '@tashiscool/agents':
+        specifier: workspace:*
+        version: link:../agents
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/jsonl:
+    devDependencies:
+      '@tashiscool/stream':
+        specifier: workspace:*
+        version: link:../stream
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/langchain:
+    devDependencies:
+      '@tashiscool/agents':
+        specifier: workspace:*
+        version: link:../agents
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/mcp:
+    devDependencies:
+      '@tashiscool/agents':
+        specifier: workspace:*
+        version: link:../agents
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/memory:
+    devDependencies:
+      '@tashiscool/agents':
+        specifier: workspace:*
+        version: link:../agents
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/mux:
+    devDependencies:
+      '@tashiscool/stream':
+        specifier: workspace:*
+        version: link:../stream
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/oauth:
+    devDependencies:
+      '@tashiscool/agents':
+        specifier: workspace:*
+        version: link:../agents
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/providers:
     devDependencies:
       '@types/node':
@@ -46,6 +118,24 @@ importers:
         specifier: ^1.6.0
         version: 1.6.1(@types/node@20.19.28)
 
+  packages/session:
+    devDependencies:
+      '@tashiscool/agents':
+        specifier: workspace:*
+        version: link:../agents
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/sse:
+    devDependencies:
+      '@tashiscool/stream':
+        specifier: workspace:*
+        version: link:../stream
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/stream:
     devDependencies:
       '@types/node':
@@ -57,6 +147,15 @@ importers:
       vitest:
         specifier: ^1.0.0
         version: 1.6.1(@types/node@20.19.28)
+
+  packages/tools:
+    devDependencies:
+      '@tashiscool/agents':
+        specifier: workspace:*
+        version: link:../agents
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
 
   packages/vue:
     devDependencies:

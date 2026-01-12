@@ -1,0 +1,42 @@
+{
+  "name": "@tashiscool/jsonl",
+  "version": "0.1.0",
+  "description": "JSONL (JSON Lines) streaming utilities",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "llm",
+    "jsonl",
+    "json-lines",
+    "ndjson",
+    "streaming"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@tashiscool/stream": ">=0.1.0"
+  },
+  "devDependencies": {
+    "@tashiscool/stream": "workspace:*",
+    "typescript": "^5.4.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tashiscool/llm-utils.git",
+    "directory": "packages/jsonl"
+  }
+}
