@@ -1,5 +1,5 @@
 {
-  "name": "@llm-utils/stream",
+  "name": "@tashiscool/stream",
   "version": "0.1.0",
   "description": "Streaming utilities for real-time LLM responses",
   "author": "Tashdid Khan <tkhan@econsys.com>",

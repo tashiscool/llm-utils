@@ -1,5 +1,5 @@
 {
-  "name": "@llm-utils/providers",
+  "name": "@tashiscool/providers",
   "version": "0.1.0",
   "description": "LLM provider registry with model metadata and capabilities",
   "type": "module",

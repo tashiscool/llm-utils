@@ -1,109 +1,292 @@
 # LLM Utils
 
-A collection of production-ready utilities for building AI/LLM applications. Extracted from battle-tested patterns in enterprise workflow automation.
+Production-ready streaming and agent utilities for AI applications. Battle-tested in enterprise workflow automation.
+
+## The "Oh Damn" Moment
+
+```typescript
+import { mux, streamToResponse, sse } from "@tashiscool/stream";
+
+// Merge LLM + tool streams with cursor-based resume
+export async function POST(req: Request) {
+  const combined = mux([
+    { name: "llm", stream: getOpenAIStream() },
+    { name: "tools", stream: getToolResults() },
+  ], { cursor: req.headers.get("x-cursor") });
+
+  return streamToResponse(combined, sse());
+}
+```
+
+That's it. Multiplexed streams. Cursor-based resume. SSE encoding. One import.
 
 ## Packages
 
-| Package | Description | Status |
-|---------|-------------|--------|
-| [@llm-utils/stream](./packages/stream) | Streaming utilities for real-time LLM responses | Beta |
-| [@llm-utils/providers](./packages/providers) | Unified interface across 14+ LLM providers | Beta |
-| [@llm-utils/agents](./packages/agents) | Agent, tool, and memory utilities | Beta |
+| Package | Description |
+|---------|-------------|
+| [@tashiscool/stream](./packages/stream) | Stream multiplexing, SSE/JSONL encoding, cursor resume |
+| [@tashiscool/providers](./packages/providers) | Unified interface for 14+ LLM providers |
+| [@tashiscool/agents](./packages/agents) | Tools, memory, sessions, batch execution |
+| [@tashiscool/vue](./packages/vue) | Vue 3 composables for streaming UI |
 
 ## Installation
 
 ```bash
-# Install individual packages
-pnpm add @llm-utils/stream
-pnpm add @llm-utils/providers
-pnpm add @llm-utils/agents
-
-# Or install all
-pnpm add @llm-utils/stream @llm-utils/providers @llm-utils/agents
+pnpm add @tashiscool/stream @tashiscool/providers @tashiscool/agents
 ```
 
-## Quick Start
+---
 
-### Streaming LLM Responses
+## @tashiscool/stream
+
+### Stream Multiplexing with Cursors
+
+Merge multiple async streams with stable ordering and cursor-based resume:
 
 ```typescript
-import { interceptResponseWrites, createChunkAggregator } from '@llm-utils/stream';
+import { mux, parseCursor, serializeCursor } from "@tashiscool/stream";
 
-const aggregator = createChunkAggregator({
-  onItem: (message, delta) => console.log(delta)
+const combined = mux([
+  { name: "llm", stream: openaiStream },
+  { name: "tools", stream: toolResultStream },
+], {
+  cursor: request.headers.get("x-cursor"), // Resume from disconnect
+  bufferSize: 100,
 });
 
-interceptResponseWrites(res, {
-  transform: (chunk) => aggregator.ingest(JSON.parse(chunk))
-});
+for await (const event of combined) {
+  console.log(event.source, event.type, event.data);
+  // llm, delta, { content: "Hello" }
+  // tools, tool_result, { name: "search", result: [...] }
+}
 ```
 
-### Multi-Provider LLM Access
+### HTTP Response Helpers
+
+Turn any async stream into a proper HTTP response:
 
 ```typescript
-import { getProvider, getModelMetadata } from '@llm-utils/providers';
+import { streamToResponse, sse, jsonl, raw } from "@tashiscool/stream";
 
-const provider = getProvider('anthropic');
-const metadata = getModelMetadata('anthropic', 'claude-3-5-sonnet');
+// Server-Sent Events (OpenAI-style)
+return streamToResponse(stream, sse());
 
-console.log(metadata.capabilities); // { functionCalling: true, vision: true }
+// JSON Lines (Anthropic-style)
+return streamToResponse(stream, jsonl());
+
+// Raw text chunks
+return streamToResponse(stream, raw());
 ```
 
-### Building Agents with Tools
+### Parse Incoming Streams
 
 ```typescript
-import { ToolWrapper, trimMemory, parseStructuredOutput } from '@llm-utils/agents';
+import { parseSSEResponse, parseJSONLResponse } from "@tashiscool/stream";
 
-const tool = new ToolWrapper({
-  name: 'calculator',
-  schema: z.object({ expression: z.string() }),
-  execute: async ({ expression }) => eval(expression)
+// Parse OpenAI SSE response
+const response = await fetch("https://api.openai.com/v1/chat/completions", { ... });
+for await (const event of parseSSEResponse(response)) {
+  console.log(event.data); // Parsed delta
+}
+```
+
+### Replayable Streams with Buffer
+
+```typescript
+import { createReplayableStream } from "@tashiscool/stream";
+
+const { stream, replay, getCursor } = createReplayableStream(source, 1000);
+
+// First consumer gets live stream
+for await (const event of stream()) { ... }
+
+// Late joiners can replay from cursor
+for await (const event of replay(savedCursor)) { ... }
+```
+
+### Stream Transformers
+
+```typescript
+import { mapEvents, filterEvents, accumulateDeltas } from "@tashiscool/stream";
+
+// Transform events
+const mapped = mapEvents(stream, event => ({
+  ...event,
+  data: { ...event.data, enriched: true }
+}));
+
+// Filter by type
+const deltas = filterEvents(stream, e => e.type === 'delta');
+
+// Accumulate text deltas
+const accumulated = accumulateDeltas(stream);
+for await (const event of accumulated) {
+  console.log(event.data.accumulated); // Full text so far
+}
+```
+
+---
+
+## @tashiscool/providers
+
+### Unified Provider Interface
+
+```typescript
+import { getProvider, listProviders, getModelMetadata } from "@tashiscool/providers";
+
+// Get provider configuration
+const anthropic = getProvider("anthropic");
+console.log(anthropic.baseUrl); // https://api.anthropic.com/v1
+
+// Check model capabilities
+const meta = getModelMetadata("openai", "gpt-4o");
+console.log(meta.capabilities);
+// { functionCalling: true, vision: true, streaming: true }
+
+// List all providers
+console.log(listProviders()); // ["openai", "anthropic", "google", ...]
+```
+
+### All 14+ Providers
+
+OpenAI, Anthropic, Google (Gemini), Azure OpenAI, Amazon Bedrock, Cohere, Mistral, Groq, Ollama, HuggingFace, Perplexity, DeepSeek, Together AI, OpenRouter
+
+---
+
+## @tashiscool/agents
+
+### Tool Definition with Validation
+
+```typescript
+import { ToolWrapper, createToolFromFunction, executeToolCall } from "@tashiscool/agents";
+import { z } from "zod";
+
+const searchTool = new ToolWrapper({
+  name: "web_search",
+  description: "Search the web",
+  schema: z.object({
+    query: z.string(),
+    limit: z.number().optional().default(10),
+  }),
+  execute: async ({ query, limit }) => {
+    return await searchApi(query, limit);
+  },
 });
 
-// Token-aware memory trimming
-const trimmedHistory = await trimMemory(messages, tokenCounter, 4000);
-
-// Parse LLM structured output
-const result = await parseStructuredOutput(llmResponse, schema);
+// Execute with validation
+const result = await searchTool.call({ query: "LLM streaming best practices" });
 ```
+
+### Batch Execution with Dependencies
+
+```typescript
+import { createBatchExecutor } from "@tashiscool/agents";
+
+const executor = createBatchExecutor(tools, {
+  maxConcurrency: 5,
+  strategy: "adaptive", // Respects dependencies
+  defaultRetries: 2,
+  enableCache: true,
+});
+
+const results = await executor.execute([
+  { id: "1", name: "fetch_user", arguments: { id: 123 } },
+  { id: "2", name: "fetch_orders", arguments: { userId: 123 }, dependsOn: ["1"] },
+  { id: "3", name: "send_email", arguments: { ... }, dependsOn: ["2"] },
+]);
+```
+
+### Memory Management
+
+```typescript
+import { trimMemory, TokenCounter } from "@tashiscool/agents";
+
+const counter = new TokenCounter({ model: "gpt-4" });
+
+// Trim history to fit context window
+const trimmed = await trimMemory(messages, counter, {
+  maxTokens: 4000,
+  strategy: "sliding", // or "summarize"
+  preserveSystem: true,
+});
+```
+
+### Conversation Threading
+
+```typescript
+import { ConversationManager, InMemoryConversationStore } from "@tashiscool/agents";
+
+const manager = new ConversationManager(new InMemoryConversationStore());
+
+// Create conversation with branches
+const conv = await manager.create({ title: "Debug session" });
+await manager.addMessage(conv.id, { role: "user", content: "Why is my code slow?" });
+
+// Branch for alternative exploration
+const branch = await manager.branch(conv.id, "try-caching");
+await manager.addMessage(conv.id, message, { branchId: branch.id });
+```
+
+### Session Management
+
+```typescript
+import { SessionManager, InMemorySessionStore } from "@tashiscool/agents";
+
+const sessions = new SessionManager(new InMemorySessionStore(), {
+  defaultTtlMs: 30 * 60 * 1000, // 30 minutes
+  autoSave: true,
+});
+
+const session = await sessions.create({ userId: "user_123" });
+session.set("context", { preferences: { ... } });
+
+// Auto-extends on activity
+await sessions.touch(session.id);
+```
+
+---
+
+## @tashiscool/vue
+
+### Streaming UI Composables
+
+```typescript
+import { useStreaming, useTypingIndicator } from "@tashiscool/vue";
+
+const { messages, isStreaming, streamMessage, abort } = useStreaming({
+  onChunk: (delta) => console.log(delta),
+  onComplete: (fullMessage) => saveToHistory(fullMessage),
+});
+
+// Start streaming
+await streamMessage(async function* () {
+  const response = await fetch("/api/chat", { method: "POST", ... });
+  for await (const chunk of parseSSEResponse(response)) {
+    yield chunk.data.delta;
+  }
+});
+
+// Show typing indicator
+const { isTyping, startTyping, stopTyping } = useTypingIndicator();
+```
+
+---
 
 ## Why These Libraries?
 
-These patterns were extracted from [n8n](https://n8n.io), a production workflow automation platform handling millions of AI workflows. They solve real problems:
+Extracted from [n8n](https://n8n.io), handling millions of AI workflows in production:
 
-- **Streaming**: Handle real-time LLM responses without breaking HTTP semantics
-- **Multi-Provider**: Switch between OpenAI, Anthropic, Google, etc. with unified interface
-- **Agents**: Build reliable tool-calling agents with proper memory management
+- **Battle-tested**: Real error handling, not happy-path examples
+- **TypeScript-first**: Full type inference, no `any` types
+- **Zero dependencies**: Only `zod` for schema validation
+- **Framework-agnostic**: Works with Next.js, Express, Hono, Bun, Deno
 
 ## Development
 
 ```bash
-# Install dependencies
 pnpm install
-
-# Build all packages
 pnpm build
-
-# Run tests
 pnpm test
-
-# Type check
-pnpm typecheck
-```
-
-## Publishing
-
-This repo uses [Changesets](https://github.com/changesets/changesets) for versioning:
-
-```bash
-# Create a changeset
-pnpm changeset
-
-# Version packages
-pnpm version-packages
-
-# Publish to npm
-pnpm release
 ```
 
 ## License

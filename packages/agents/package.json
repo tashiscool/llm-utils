@@ -1,5 +1,5 @@
 {
-  "name": "@llm-utils/agents",
+  "name": "@tashiscool/agents",
   "version": "0.1.0",
   "description": "Agent building blocks: tools, memory, and structured output",
   "type": "module",
@@ -33,6 +33,7 @@
     "zod": "^3.23.0"
   },
   "devDependencies": {
+    "@types/node": "^20.0.0",
     "typescript": "^5.4.0",
     "vitest": "^1.6.0"
   },
